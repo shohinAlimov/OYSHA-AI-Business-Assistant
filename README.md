@@ -1,4 +1,4 @@
-# AI Growth Assistant
+# OYSHA AI Business Assistant
 
 A mobile owner's dashboard for online shops and home bakeries in Uzbekistan. The interface is in Uzbek and Russian. The website and the Telegram bot share one PostgreSQL database: catalog, orders, receipts and finances.
 
