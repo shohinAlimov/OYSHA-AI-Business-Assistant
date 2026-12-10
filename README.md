@@ -4,8 +4,8 @@ A mobile owner's dashboard for online shops and home bakeries in Uzbekistan. The
 
 ## About
 
-Built at the **[MarsIT hackathon]** hackathon ([November, 2026]).
-The whole project, from the idea and architecture to the code, tests and documentation, was created with AI tools ([Claude, ChatGPT]). My role: defining the task, making decisions, reviewing and running the result.
+Built at the **[MarsIT hackathon]** hackathon (November, 2026).
+The whole project, from the idea and architecture to the code, tests and documentation, was created with AI tools (Claude, ChatGPT). My role: defining the task, making decisions, reviewing and running the result.
 
 ## Features
 
