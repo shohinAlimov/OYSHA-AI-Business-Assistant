@@ -1,132 +1,137 @@
 # AI Growth Assistant
 
-Мобильный кабинет владельца для интернет-магазинов и домашних пекарен в Узбекистане. Интерфейс на узбекском и русском. Сайт и Telegram-бот работают с одной базой PostgreSQL: каталог, заказы, чеки, финансы.
+A mobile owner's dashboard for online shops and home bakeries in Uzbekistan. The interface is in Uzbek and Russian. The website and the Telegram bot share one PostgreSQL database: catalog, orders, receipts and finances.
 
-## Что умеет
+## About
 
-| Раздел | Что делает |
+Built at the **[MarsIT hackathon]** hackathon ([November, 2026]).
+The whole project, from the idea and architecture to the code, tests and documentation, was created with AI tools ([Claude, ChatGPT]). My role: defining the task, making decisions, reviewing and running the result.
+
+## Features
+
+| Section | What it does |
 | --- | --- |
-| **Автоответы в Telegram** | Отвечает клиентам по каталогу, ценам и FAQ (uz/ru). Если не уверен или клиент просит «особый заказ», ставит чат на паузу и передаёт владельцу. |
-| **Чеки и платежи** | Принимает скриншоты, ИИ читает сумму, дату и номер операции и создаёт черновик. Владельцу приходит уведомление в Telegram. **Платёж клиента всегда подтверждается вручную** после проверки счёта. |
-| **Финансы** | Заказы, авансы, остатки, доходы и расходы. Один и тот же чек не записывается дважды. |
-| **Маркетинг** | Частые вопросы клиентов и постеры: брендированный шаблон (без ИИ) или ИИ-фото. |
-| **Команда** | Приглашения для сотрудников с ролями «финансы» и «маркетинг», доступ можно отозвать. |
-| **Тариф** | Free: 5 постов в месяц. Starter: 48 000 UZS за 30 дней, 30 постов. Активация пока вручную (Payme позже). |
+| **Telegram auto-replies** | Answers customers about the catalog, prices and FAQ (uz/ru). If it is not sure, or the customer asks for a "special order", it pauses the chat and hands it over to the owner. |
+| **Receipts and payments** | Accepts screenshots, AI reads the amount, date and transaction number and creates a draft. The owner gets a Telegram notification. **A customer's payment is always confirmed manually** after checking the account. |
+| **Finance** | Orders, advances, balances, income and expenses. The same receipt is never recorded twice. |
+| **Marketing** | Frequent customer questions and posters: a branded template (no AI) or an AI photo. |
+| **Team** | Invitations for staff with "finance" and "marketing" roles. Access can be revoked. |
+| **Plan** | Free: 5 posts per month. Starter: 48,000 UZS for 30 days, 30 posts. Activation is manual for now (Payme later). |
 
-Старый бот и его панель (`/legacy`) работают рядом с новым кабинетом.
+The old bot and its panel (`/legacy`) run alongside the new dashboard.
 
-## Стек
+## Tech stack
 
-Python 3.12 · FastAPI · aiogram (Telegram Business) · PostgreSQL/Supabase (RLS) · Railway · ИИ через OpenAI-совместимый API (Gemini, OpenAI).
+Python 3.12 · FastAPI · aiogram (Telegram Business) · PostgreSQL/Supabase (RLS) · Railway · AI through an OpenAI-compatible API (Gemini, OpenAI).
 
-## Быстрый старт
+## Quick start
 
-Нужны Python 3.12 и PostgreSQL 15+ (пустая тестовая база).
+You need Python 3.12 and PostgreSQL 15+ (an empty test database).
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env               # впишите DATABASE_URL
+cp .env.example .env               # set DATABASE_URL
 set -a; . ./.env; set +a
 for f in supabase/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f "$f"; done
 GROWTH_DEMO=1 RUN_BOT=0 python dashboard.py
 ```
 
-Откройте http://localhost:8000 и нажмите «Открыть демомагазин». Демо работает без почты и ключей ИИ.
+Open [http://localhost:8000](http://localhost:8000) and click "Open demo shop". The demo works without email or AI keys.
 
-Миграции применяются **один раз**, строго по порядку имён файлов.
+Migrations are applied **once**, strictly in the order of the file names.
 
-## Переменные окружения
+## Environment variables
 
-Секреты хранятся только в переменных Railway или в локальном `.env`. Файл `.env` нельзя коммитить.
+Secrets are stored only in Railway variables or in a local `.env`. Never commit the `.env` file.
 
-| Переменная | Назначение |
+| Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Подключение к PostgreSQL (с TLS) от ограниченного пользователя приложения |
-| `DATABASE_CA_FILE` | Для прямого подключения к Supabase: `growth/assets/supabase-root-2021.crt` |
-| `SESSION_SECRET` | Длинная случайная строка, одна и та же между перезапусками |
-| `COOKIE_SECURE` | `1` на боевом сервере (HTTPS) |
-| `PUBLIC_APP_URL` | Публичный HTTPS-адрес сайта |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Вход по почте (Supabase Auth) |
-| `SUPABASE_STORAGE_KEY` | По желанию: хранить файлы в Supabase Storage вместо PostgreSQL |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_TEXT_MODEL` | ИИ для чеков, классификации сообщений и сводок. Пример для Gemini: `https://generativelanguage.googleapis.com/v1beta/openai/` |
-| `OPENAI_API_KEY` | Нужен только для ИИ-фото в постерах (`OPENAI_IMAGE_MODEL`, по умолчанию `gpt-image-1`). Без него постеры делаются по шаблону. Если `LLM_API_KEY` пуст, используется и для текста. |
-| `BOT_TOKEN`, `RUN_BOT`, `BUSINESS_ONLY` | Telegram-бот. На пилоте: `RUN_BOT=1`, `BUSINESS_ONLY=1` |
-| `DASHBOARD_URL` | Адрес старой панели (`…/legacy`) для ссылки из бота |
-| `GROWTH_DEMO` | `1` разрешает демо-сессии, `0` требует вход |
-| `STARTER_PRICE_UZS`, `STARTER_VISUAL_LIMIT` | Цена и лимит постов тарифа Starter |
-| `GROWTH_ADMIN_DATABASE_URL` | Только для оператора: команды `growth.admin` |
+| `DATABASE_URL` | PostgreSQL connection (with TLS) for a restricted application user |
+| `DATABASE_CA_FILE` | For a direct Supabase connection: `growth/assets/supabase-root-2021.crt` |
+| `SESSION_SECRET` | A long random string, the same between restarts |
+| `COOKIE_SECURE` | `1` on the production server (HTTPS) |
+| `PUBLIC_APP_URL` | Public HTTPS address of the site |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Email login (Supabase Auth) |
+| `SUPABASE_STORAGE_KEY` | Optional: store files in Supabase Storage instead of PostgreSQL |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_TEXT_MODEL` | AI for receipts, message classification and summaries. Gemini example: `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `OPENAI_API_KEY` | Needed only for AI photos in posters (`OPENAI_IMAGE_MODEL`, default `gpt-image-1`). Without it, posters are made from a template. If `LLM_API_KEY` is empty, it is also used for text. |
+| `BOT_TOKEN`, `RUN_BOT`, `BUSINESS_ONLY` | Telegram bot. For the pilot: `RUN_BOT=1`, `BUSINESS_ONLY=1` |
+| `DASHBOARD_URL` | Address of the old panel (`…/legacy`) for the link from the bot |
+| `GROWTH_DEMO` | `1` allows demo sessions, `0` requires login |
+| `STARTER_PRICE_UZS`, `STARTER_VISUAL_LIMIT` | Price and post limit of the Starter plan |
+| `GROWTH_ADMIN_DATABASE_URL` | Operator only: `growth.admin` commands |
 
-> Бесплатный тариф Gemini может использовать запросы для улучшения продуктов Google. Тестируйте на выдуманных данных, а с реальными клиентами используйте платный тариф.
+> The free Gemini plan may use requests to improve Google products. Test with made-up data, and use a paid plan with real customers.
 
-## Деплой (Railway)
+## Deployment (Railway)
 
-1. Подключите репозиторий (ветка `main`), Railway соберёт образ из `Dockerfile`.
-2. Одна реплика, health check `/health`, спящий режим выключен, `COOKIE_SECURE=1`.
-3. Добавьте переменные из таблицы выше.
-4. Выдайте права рабочему пользователю базы (пользователь без прав владельца и без `BYPASSRLS`):
+1. Connect the repository (`main` branch). Railway builds the image from the `Dockerfile`.
+2. One replica, health check `/health`, sleep mode off, `COOKIE_SECURE=1`.
+3. Add the variables from the table above.
+4. Grant rights to the worker database user (a user without owner rights and without `BYPASSRLS`):
 
 ```bash
 psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -v runtime_role=growth_web -f ops/runtime_grants.sql
 ```
 
-Схему `growth` не открывайте через публичный Data API.
+Do not expose the `growth` schema through the public Data API.
 
-## Подключение Telegram-бота
+## Connecting the Telegram bot
 
-1. В BotFather создайте бота и включите **Business Mode**. Владельцу магазина нужен Telegram Premium.
-2. В Telegram: Настройки → Telegram для бизнеса → Чат-боты → добавьте бота, разрешите отвечать.
-3. В логах сервиса появится строка `Pending Business connection …` с ID подключения и ID владельца.
-4. Привяжите подключение (ID магазина виден в настройках сайта):
+1. In BotFather, create a bot and enable **Business Mode**. The shop owner needs Telegram Premium.
+2. In Telegram: Settings → Telegram for Business → Chatbots → add the bot and allow it to reply.
+3. The service logs show a line `Pending Business connection …` with the connection ID and the owner ID.
+4. Link the connection (the shop ID is shown in the site settings):
 
 ```bash
 python -m growth.admin connect BUSINESS_UUID CONNECTION_ID OWNER_TELEGRAM_ID
 ```
 
-5. Владелец один раз нажимает **/start** у бота, иначе уведомления об оплатах не придут.
-6. Проверка со второго аккаунта: вопрос о цене, запрос «особый заказ» (чат встанет на паузу), скриншот оплаты (появится черновик).
+5. The owner presses **/start** in the bot once, otherwise payment notifications will not arrive.
+6. Check from a second account: a price question, a "special order" request (the chat will be paused), a payment screenshot (a draft will appear).
 
-Подключение само по себе магазин не включает: его всегда привязывает оператор после сверки ID.
+A connection alone does not enable a shop: the operator always links it after checking the IDs.
 
-## Оплата подписки
+## Subscription payment
 
-Пока вручную. После проверки поступления на счёт и совпадения суммы:
+Manual for now. After checking that the money arrived and the amount matches:
 
 ```bash
 python -m growth.admin activate BUSINESS_UUID INVOICE_UUID 48000 PROVIDER_REFERENCE
 ```
 
-Тестовые счета и подтверждения не попадают в выручку магазина.
+Test invoices and confirmations are not counted in the shop's revenue.
 
-## Тесты
+## Tests
 
 ```bash
 pip install pytest pytest-asyncio
 TEST_POSTGRES_URL=postgresql://USER@localhost:5432/postgres python -m pytest -q tests
 ```
 
-Нужна только одноразовая локальная PostgreSQL: тесты сами создают и удаляют временные базы и роли.
+You only need a one-time local PostgreSQL. The tests create and delete temporary databases and roles themselves.
 
-## Структура
+## Project structure
 
 ```
-dashboard.py        запуск сайта (FastAPI)
-growth/             новый кабинет: api, telegram, media (ИИ, постеры), finance, billing, auth, admin
-static/growth/      интерфейс кабинета
-supabase/migrations схема базы и политики доступа
-ops/                права для рабочего пользователя базы
-bot.py, db.py, …    старый бот и его панель (/legacy)
-tests/              интеграционные тесты
+dashboard.py         website entry point (FastAPI)
+growth/              new dashboard: api, telegram, media (AI, posters), finance, billing, auth, admin
+static/growth/       dashboard interface
+supabase/migrations  database schema and access policies
+ops/                 rights for the worker database user
+bot.py, db.py, …     old bot and its panel (/legacy)
+tests/               integration tests
 ```
 
-## В планах
+## Roadmap
 
-Умные ответы клиентам по каталогу и FAQ · ИИ-аналитик (маркетинг, производство, финансы) · больше шаблонов постеров · автоматическая оплата через Payme/Click.
+Smart customer replies from the catalog and FAQ · AI analyst (marketing, production, finance) · more poster templates · automatic payment through Payme/Click.
 
-### Статистика для разработчиков
+### Developer statistics
 
-Откройте Supabase → SQL Editor и выполните
+Open Supabase → SQL Editor and run:
 
 ```sql
 select * from growth.developer_statistics order by day desc;
@@ -135,31 +140,12 @@ select count(*) as registered,
 from auth.users;
 ```
 
-Отчёт закрыт от пользователей сайта. Он показывает открытия главной страницы,
-браузеры за день, регистрации и подтверждённые аккаунты по дате регистрации.
-Часовой пояс Asia/Dushanbe. Посещения собираются с момента установки этой версии.
-Регистрации учитываются из Supabase Auth, включая ранее созданные аккаунты.
-Демо-магазины не создают аккаунты Supabase Auth.
+The report is closed to site users. It shows home page opens, browsers per day, registrations and confirmed accounts by registration date. The time zone is Asia/Dushanbe. Visits are collected from the moment this version is installed. Registrations are counted from Supabase Auth, including accounts created earlier. Demo shops do not create Supabase Auth accounts.
 
-Подписанная cookie growth_visitor живёт 30 дней. Дневной хеш браузера хранится
-отдельно от аккаунтов. Очистка cookie и другой браузер увеличивают счётчик,
-поэтому daily_browsers является оценкой числа посетителей. Повторные открытия
-увеличивают page_views. Известные боты фильтруются по User-Agent, часть ботов
-может учитываться. IP, email, пароли, URL подтверждения и тексты вопросов
-в таблицу посещений не передаются.
+The signed `growth_visitor` cookie lives for 30 days. The daily browser hash is stored separately from accounts. Clearing cookies or using another browser increases the counter, so `daily_browsers` is an estimate of the number of visitors. Repeated opens increase `page_views`. Known bots are filtered by User-Agent, but some bots may still be counted. IP addresses, emails, passwords, confirmation URLs and question texts are not written to the visits table.
 
-Примените миграции и выдайте серверной роли только EXECUTE на
-функцию growth.record_site_visit(date,text) из ops/runtime_grants.sql.
+Apply the migrations and give the server role only EXECUTE on the function `growth.record_site_visit(date,text)` from `ops/runtime_grants.sql`.
 
-### Личные скриншоты через Telegram
+### Personal screenshots through Telegram
 
-В «Финансы → Ещё → Через Telegram» пользователь с ролью owner или finance
-получает одноразовую ссылку на уже настроенного бота. Ссылка действует 15 минут.
-После Start можно прислать фото или файл JPG/PNG/WebP до 8 МиБ в личный чат.
-Подпись «доход», daromad или income создаёт черновик поступления, остальные
-изображения — черновик расхода. Распознанные данные и исходное изображение
-появляются в Финансах. Финансовая запись создаётся после проверки на сайте.
-Повторное изображение повторно не добавляется. Привязку можно отключить там же.
-Для работы нужны BOT_TOKEN и RUN_BOT=1. BUSINESS_ONLY=1 обслуживает одновременно
-Telegram Business и личную загрузку. Второй процесс polling для того же токена
-запускать нельзя. Примените миграцию telegram_uploads и runtime_grants.sql.
+In "Finance → More → Via Telegram", a user with the owner or finance role gets a one-time link to the already configured bot. The link is valid for 15 minutes. After Start, they can send a photo or a JPG/PNG/WebP file up to 8 MiB in a private chat. A caption "income", "daromad" or "доход" creates an income draft, and other images create an expense draft. The recognized data and the original image appear in Finance. The financial record is created after a check on the website. A repeated image is not added again. The link can be disconnected in the same place. This needs `BOT_TOKEN` and `RUN_BOT=1`. `BUSINESS_ONLY=1` serves Telegram Business and personal upload at the same time. A second polling process for the same token must not be started. Apply the `telegram_uploads` migration and `runtime_grants.sql`.
